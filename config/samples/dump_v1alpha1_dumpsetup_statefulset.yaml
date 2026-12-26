@@ -1,0 +1,22 @@
+apiVersion: dump.djkormo.github.io/v1alpha1
+kind: DumpSetup
+metadata:
+  name: billing-sts-java-dump
+  namespace: production
+spec:
+  triggerId: "incident-2026-12-26-02"
+  runtime: java
+  dumpType: heap
+  debugImage: ghcr.io/djkormo/dump-uploader:latest
+  target:
+    kind: StatefulSet
+    name: billing-api
+    targetContainerName: jvm
+    allPods: false
+  storage:
+    type: s3
+    s3:
+      bucket: my-prod-k8s-dumps
+      region: eu-central-1
+      prefix: production/billing-api/
+      credentialsSecretRef: aws-dump-creds

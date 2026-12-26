@@ -1,0 +1,23 @@
+apiVersion: dump.djkormo.github.io/v1alpha1
+kind: DumpSetup
+metadata:
+  name: order-service-deploy-dump
+  namespace: production
+spec:
+  triggerId: "incident-2026-12-26-01"
+  runtime: dotnet
+  dumpType: heap
+  debugImage: ghcr.io/djkormo/dump-uploader:latest
+  target:
+    kind: Deployment
+    name: order-service
+    targetContainerName: app
+    allPods: true
+  storage:
+    type: rook-ceph
+    s3:
+      endpoint: https://ceph-rgw.storage.internal:443
+      bucket: k8s-app-dumps
+      region: default
+      prefix: production/order-service/
+      credentialsSecretRef: ceph-dump-creds

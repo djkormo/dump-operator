@@ -1,0 +1,16 @@
+domain: djkormo.github.io
+layout:
+- go.kubebuilder.io/v4
+projectName: dump-operator
+repo: github.com/djkormo/dump-operator
+resources:
+- api:
+    crdVersion: v1
+    namespaced: true
+  controller: true
+  domain: djkormo.github.io
+  group: dump
+  kind: DumpSetup
+  path: github.com/djkormo/dump-operator/api/v1alpha1
+  version: v1alpha1
+version: "3"

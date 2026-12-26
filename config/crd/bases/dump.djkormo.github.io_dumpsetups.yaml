@@ -1,0 +1,269 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.22.0
+  name: dumpsetups.dump.djkormo.github.io
+spec:
+  group: dump.djkormo.github.io
+  names:
+    kind: DumpSetup
+    listKind: DumpSetupList
+    plural: dumpsetups
+    singular: dumpsetup
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.target.kind
+      name: TargetKind
+      type: string
+    - jsonPath: .spec.target.name
+      name: TargetName
+      type: string
+    - jsonPath: .spec.runtime
+      name: Runtime
+      type: string
+    - jsonPath: .spec.storage.type
+      name: Storage
+      type: string
+    - jsonPath: .status.phase
+      name: Phase
+      type: string
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: DumpSetup is the Schema for the dumpsetups API.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: DumpSetupSpec defines the desired state of DumpSetup.
+            properties:
+              debugImage:
+                description: DebugImage is the container image containing the uploader
+                  script (e.g., ghcr.io/djkormo/dump-uploader:latest).
+                type: string
+              dumpType:
+                description: DumpType specifies the artifact to collect.
+                enum:
+                - heap
+                - thread
+                - gcdump
+                - jfr
+                - full
+                type: string
+              runtime:
+                description: Runtime specifies whether the target is "dotnet" or "java".
+                enum:
+                - dotnet
+                - java
+                type: string
+              storage:
+                description: Storage defines where the resulting dump file should
+                  be uploaded.
+                properties:
+                  s3:
+                    description: S3 configuration (used for both "s3" and "rook-ceph"
+                      RGW endpoints).
+                    properties:
+                      bucket:
+                        type: string
+                      credentialsSecretRef:
+                        description: 'CredentialsSecretRef must contain keys: AWS_ACCESS_KEY_ID
+                          and AWS_SECRET_ACCESS_KEY.'
+                        type: string
+                      endpoint:
+                        description: Endpoint URL (required for Rook-Ceph RGW or MinIO,
+                          e.g., https://rgw.external.local).
+                        type: string
+                      prefix:
+                        type: string
+                      region:
+                        type: string
+                    required:
+                    - bucket
+                    - credentialsSecretRef
+                    type: object
+                  sftp:
+                    description: SFTP configuration.
+                    properties:
+                      credentialsSecretRef:
+                        description: 'CredentialsSecretRef must contain: SFTP_USER
+                          and either SFTP_PASSWORD or SSH_PRIVATE_KEY.'
+                        type: string
+                      host:
+                        type: string
+                      path:
+                        type: string
+                      port:
+                        default: 22
+                        format: int32
+                        type: integer
+                    required:
+                    - credentialsSecretRef
+                    - host
+                    - path
+                    type: object
+                  type:
+                    description: Type specifies the external storage backend.
+                    enum:
+                    - s3
+                    - sftp
+                    - rook-ceph
+                    type: string
+                required:
+                - type
+                type: object
+              target:
+                description: Target specifies the Pod, Deployment, or StatefulSet
+                  to attach ephemeral containers to.
+                properties:
+                  allPods:
+                    description: |-
+                      AllPods when true attaches the ephemeral container to every Running pod of a Deployment/StatefulSet.
+                      When false (default), only the first Running pod is dumped.
+                    type: boolean
+                  kind:
+                    default: Pod
+                    description: 'Kind specifies the workload kind: Pod, Deployment,
+                      or StatefulSet.'
+                    enum:
+                    - Pod
+                    - Deployment
+                    - StatefulSet
+                    type: string
+                  name:
+                    description: Name specifies the name of the Pod, Deployment, or
+                      StatefulSet in the same namespace.
+                    type: string
+                  targetContainerName:
+                    description: TargetContainerName is the name of the container
+                      inside the pod to share process namespace with.
+                    type: string
+                required:
+                - kind
+                - name
+                - targetContainerName
+                type: object
+              triggerId:
+                description: TriggerID allows re-triggering a dump by changing this
+                  value.
+                type: string
+            required:
+            - debugImage
+            - dumpType
+            - runtime
+            - storage
+            - target
+            type: object
+          status:
+            description: DumpSetupStatus defines the observed state of DumpSetup.
+            properties:
+              conditions:
+                description: Conditions provide standard Kubernetes status conditions.
+                items:
+                  description: Condition contains details for one aspect of the current
+                    state of this API Resource.
+                  properties:
+                    lastTransitionTime:
+                      description: |-
+                        lastTransitionTime is the last time the condition transitioned from one status to another.
+                        This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.
+                      format: date-time
+                      type: string
+                    message:
+                      default: ""
+                      description: |-
+                        message is a human readable message indicating details about the transition.
+                        This may be an empty string.
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      description: |-
+                        observedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+                        with respect to the current state of the instance.
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: |-
+                        reason contains a programmatic identifier indicating the reason for the condition's last transition.
+                        Producers of specific condition types may define expected values and meanings for this field,
+                        and whether the values are considered a guaranteed API.
+                        The value should be a CamelCase string.
+                        This field may not be empty.
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      description: status of the condition, one of True, False, Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type of condition in CamelCase or in foo.example.com/CamelCase.
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+              lastTriggeredId:
+                description: LastTriggeredID tracks the last processed spec.triggerId.
+                type: string
+              phase:
+                description: 'Phase: Pending, Running, Succeeded, Failed.'
+                type: string
+              podStatuses:
+                description: PodStatuses tracks per-pod execution details.
+                items:
+                  description: PodDumpStatus tracks the dump execution on an individual
+                    pod.
+                  properties:
+                    artifactUrl:
+                      type: string
+                    ephemeralContainerName:
+                      type: string
+                    message:
+                      type: string
+                    phase:
+                      type: string
+                    podName:
+                      type: string
+                  required:
+                  - podName
+                  type: object
+                type: array
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

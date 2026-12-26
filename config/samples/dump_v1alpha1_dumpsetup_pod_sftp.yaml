@@ -1,0 +1,21 @@
+apiVersion: dump.djkormo.github.io/v1alpha1
+kind: DumpSetup
+metadata:
+  name: legacy-app-sftp-dump
+  namespace: staging
+spec:
+  triggerId: "staging-test-01"
+  runtime: dotnet
+  dumpType: gcdump
+  debugImage: ghcr.io/djkormo/dump-uploader:latest
+  target:
+    kind: Pod
+    name: legacy-app-1a2b3c-z9y8x
+    targetContainerName: app
+  storage:
+    type: sftp
+    sftp:
+      host: sftp.internal.local
+      port: 22
+      path: /uploads/dumps/staging/
+      credentialsSecretRef: sftp-dump-creds
